@@ -216,12 +216,20 @@ def route(item: dict, engine: str, table: dict | None, policy_dir: Path | None,
     return "model", None
 
 
+def _without_cause(res: dict) -> dict:
+    """Drop drift_cause from what users see: why someone made a change can't be read from the
+    diff, and the guess was right only about half the time. The verifier's schema still has it."""
+    if res.get("report"):
+        res["report"].pop("drift_cause", None)
+    return res
+
+
 def triage_item(item: dict, engine: str, table: dict | None, model_chat: Callable[[], ChatFn],
                 policy_dir: Path | None, label_space: dict | None, max_turns: int) -> dict:
     who, res = route(item, engine, table, policy_dir, label_space)
     if who == "rules":
         res["engine"] = "rules"
-        return res
+        return _without_cause(res)
     fallback = (res or {}).get("rules_rejected")
     try:
         res = reconcile_item(item, model_chat(), policy_dir=policy_dir, label_space=label_space, max_turns=max_turns)
@@ -232,7 +240,7 @@ def triage_item(item: dict, engine: str, table: dict | None, model_chat: Callabl
     res["engine"] = "model"
     if fallback:
         res["rules_rejected"] = fallback
-    return res
+    return _without_cause(res)
 
 
 def render_markdown(results: list[dict], tf_result: VerifyResult | None) -> str:
@@ -240,8 +248,8 @@ def render_markdown(results: list[dict], tf_result: VerifyResult | None) -> str:
     if tf_result is not None:
         icon = "✅" if tf_result.ok else "❌"
         lines += [f"**Terraform check:** {icon} `{tf_result.stage}`: {tf_result.message[:500]}", ""]
-    lines += ["| Resource | Verified | Severity | Category | Action | Target | Cause | Engine |",
-              "|---|---|---|---|---|---|---|---|"]
+    lines += ["| Resource | Verified | Severity | Category | Action | Target | Engine |",
+              "|---|---|---|---|---|---|---|"]
     for r in results:
         rep = r.get("report") or {}
         risk = rep.get("risk") or {}
@@ -249,7 +257,7 @@ def render_markdown(results: list[dict], tf_result: VerifyResult | None) -> str:
         lines.append(
             f"| `{r['address']}` | {'✅' if r['verified'] else '❌'} ({r['attempts']} turn(s)) | "
             f"{risk.get('severity', '?')} | {risk.get('category', '?')} | `{rec.get('action', '?')}` | "
-            f"`{rec.get('target_path', '?')}` | {rep.get('drift_cause', '?')} (inferred) | {r.get('engine', '?')} |"
+            f"`{rec.get('target_path', '?')}` | {r.get('engine', '?')} |"
         )
     for r in results:
         rec = (r.get("report") or {}).get("reconciliation") or {}

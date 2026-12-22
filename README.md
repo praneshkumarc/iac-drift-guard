@@ -51,7 +51,7 @@ The report appears in the job summary, and is written to `drift_report.md` and `
 | `engine` | Who answers | Cost per run |
 |---|---|---|
 | `rules` | Learned rules plus OPA. Covers 11 common resource types; other types get a generic answer whose severity you should not rely on | seconds |
-| `hybrid` (default) | Rules for those types, a fine-tuned 7B model for the rest, on your runner's CPU | seconds if every type is known; otherwise about 4 min to start the model plus about 2 min per unknown resource on a 2-vCPU runner |
+| `hybrid` (default) | Rules for those types, a fine-tuned 7B model for the rest, on your runner's CPU | seconds if every type is known; otherwise about 5 min to start the model plus 2 to 3 min per unknown resource on a 2-vCPU runner |
 
 **Known types:** security groups, S3 buckets, RDS and EC2 instances, IAM policies, log groups,
 flow logs, Lambda function URLs, ECR repositories, Kubernetes deployments and pods.
@@ -83,15 +83,15 @@ The author ran every test below. They're small, and some of them were also used 
 |---|---|
 | 60 drifts captured from real Terraform plans (5 LocalStack batches, 2 rounds on real AWS), expected answers written beforehand | 57 fully right, 60 passed verification |
 | 11 drifts on 10 resource types the model never saw in training (LocalStack) | severity and category right on all 11; 10 fully right |
+| This Action from GitHub, on real AWS with OIDC login and S3 state: 3 drifts, 2 answered by rules and 1 by the model | all 3 fully right; state file unchanged |
 | Resources nobody changed | none reported in the final version's runs |
 
 What that doesn't tell you:
 - **RDS, ECR and Kubernetes** were tested only on synthetic data, never on a real plan.
 - **Real AWS** covered security groups, S3, IAM policies, log groups, flow logs, EC2, Lambda
-  URLs, VPCs, subnets and KMS keys. Azure and Google Cloud are untested.
+  URLs, VPCs, subnets, KMS keys and SQS. Azure and Google Cloud are untested.
 - **Several changes to one resource at once** are the weakest case: the severity of the less
   serious change may be reported.
-- **"Cause" in the report is a guess**, right about half the time in testing.
 
 ## Secrets
 

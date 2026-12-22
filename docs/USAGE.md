@@ -22,8 +22,8 @@ subject that includes numeric IDs, `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/he
 gh api repos/OWNER/REPO/actions/oidc/customization/sub
 ```
 
-The first has been used against real AWS. The two S3 ones pass IAM Access Analyzer with no
-findings, but haven't been tested against a live S3 backend on AWS.
+The first two have been used against real AWS. The KMS one passes IAM Access Analyzer with no
+findings, but hasn't been tested with a real KMS-encrypted state bucket.
 
 ## Command line
 
@@ -64,7 +64,8 @@ docker rm -f drift-guard-llm
 ```
 
 In GitHub Actions this happens automatically, on Linux runners with Docker, and only when an
-item needs the model. To use a hosted endpoint instead, set `llm_base_url`; your redacted
+item needs the model. It uses about 10 GB of disk; a standard runner has about 14 GB free, so
+free some up first if your job already uses a lot. To use a hosted endpoint instead, set `llm_base_url`; your redacted
 drift data is then sent to it.
 
 ## Reading the report
@@ -75,7 +76,6 @@ drift data is then sent to it.
 | **Intended** | Change the `.tf` code to match, until `terraform plan` shows no changes |
 
 - **Drift outside target_path** lists changes the main recommendation doesn't cover.
-- **Cause** is a guess. Don't act on it.
 - **`action_in_vocabulary: false`** (JSON) means the resource type is outside the known set,
   so the action name is free-form.
 - **Policies** live in `policies/`. Point `policy_dir` at your own copy to change them.
