@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.terraform/
+*.tfstate*
+*.tfplan
+drift_plan.json
+drift_input.json
+drift_report/
+drift_report.md
+drift_report.json
+*.gguf

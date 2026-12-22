@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyReadingObjectContents",
+      "Effect": "Deny",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyReadingSecretsLogsAndData",
+      "Effect": "Deny",
+      "Action": [
+        "secretsmanager:GetSecretValue",
+        "ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory",
+        "logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery", "logs:GetQueryResults",
+        "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:Scan",
+        "ec2:GetConsoleOutput", "ec2:GetConsoleScreenshot", "ec2:GetPasswordData",
+        "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage",
+        "kinesis:GetRecords", "sqs:ReceiveMessage",
+        "codecommit:GetFile", "codecommit:GetBlob"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

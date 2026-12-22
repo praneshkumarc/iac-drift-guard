@@ -1,0 +1,191 @@
+name: "IaC Drift Guard"
+description: "Triage Terraform drift with a fine-tuned model; every report is checked by deterministic verifiers and OPA before it is trusted."
+branding:
+  icon: "shield"
+  color: "purple"
+inputs:
+  # ---- What to triage ---------------------------------------------------------
+  tf_dir:
+    description: >-
+      Terraform root module. With no drift_json, the action runs a read-only
+      `terraform plan -refresh-only -lock=false` here and captures the drift itself
+      (cloud credentials must already be configured, e.g. a read-only OIDC role).
+    default: ""
+  tf_tool:
+    description: "terraform (default) or opentofu"
+    default: "terraform"
+  tf_version:
+    description: "Version of tf_tool to install (default: latest). Match the version your state was written with."
+    default: ""
+  tf_init:
+    description: "Run `terraform init` in tf_dir before capturing (set false if an earlier step already did)"
+    default: "true"
+  tf_init_args:
+    description: "Extra `terraform init` arguments, e.g. -backend-config=prod.s3.tfbackend"
+    default: ""
+  drift_json:
+    description: "Already-captured drift items (output of action/capture_drift.py). Skips the capture step."
+    default: ""
+  run_plan:
+    description: "Also run terraform plan + OPA on tf_dir's pending changes (needs read-only cloud credentials)"
+    default: "false"
+  policy_dir:
+    description: "Rego policies directory (default: the policies bundled with this action)"
+    default: ""
+
+  # ---- Who triages ----------------------------------------------------------------
+  engine:
+    description: >-
+      hybrid (default): learned rules for resource types the training data covers, the
+      model only for other types or when the rules' report fails verification; the model
+      is not started at all when no item needs it. rules: never use the model.
+      model: the model for every item.
+    default: "hybrid"
+
+  # ---- Where the model runs -----------------------------------------------------
+  llm_base_url:
+    description: >-
+      OpenAI-compatible endpoint serving the fine-tuned model. Leave empty to run
+      the model on this runner (CPU, Linux runners with Docker): the drift data
+      then never leaves your CI.
+    default: ""
+  llm_model:
+    description: "Model id at llm_base_url (default_model for mlx_lm.server)"
+    default: "default_model"
+  llm_api_key:
+    description: "API key for llm_base_url"
+    default: ""
+  model_repo:
+    description: "Hugging Face repo with the GGUF model, used when llm_base_url is empty"
+    default: "praneshkumarc/iac-drift-guard-qwen2.5-coder-7b-gguf"
+  model_file:
+    description: "GGUF file in model_repo"
+    default: "drift-coder-7b-Q8_0.gguf"
+  model_revision:
+    description: "Commit (recommended) or branch of model_repo"
+    default: "main"
+  model_sha256:
+    description: "Expected SHA-256 of model_file; the run fails if the file does not match (set empty to skip, e.g. for your own model_file)"
+    default: "3f72be0316e3e78bd518fa824b4c0e4b5b431563e76b41be2fbb11afc86f6797"
+  hf_token:
+    description: "Hugging Face token, only needed if model_repo is private"
+    default: ""
+
+  # ---- Verification and output ------------------------------------------------
+  max_turns:
+    description: "Verifier repair turns per drift item"
+    default: "3"
+  fail_on_severity:
+    description: "Fail the step when verified drift reaches this severity: none|low|medium|high|critical"
+    default: "none"
+  report_dir:
+    description: "Where to write drift_report.json and drift_report.md"
+    default: "."
+outputs:
+  verified:
+    description: "true when every drift item (and the Terraform check, if any) passed verification"
+    value: ${{ steps.agent.outputs.verified }}
+  report_path:
+    description: "Path to drift_report.json"
+    value: ${{ steps.agent.outputs.report_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+
+    # The wrapper prints extra lines around stdout, which breaks `terraform show -json`.
+    - name: Set up Terraform
+      if: inputs.tf_dir != '' && inputs.tf_tool != 'opentofu'
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_version: ${{ inputs.tf_version || 'latest' }}
+        terraform_wrapper: false
+
+    - name: Set up OpenTofu
+      if: inputs.tf_dir != '' && inputs.tf_tool == 'opentofu'
+      uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+      with:
+        tofu_version: ${{ inputs.tf_version || 'latest' }}
+        tofu_wrapper: false
+
+    - name: Set up OPA
+      uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+      with:
+        version: "1.23.3"
+
+    - name: Install Python deps
+      shell: bash
+      run: python -m pip install --quiet -r "$GITHUB_ACTION_PATH/action/requirements.txt"
+
+    # ---- Capture: read-only refresh plan -> redacted drift items --------------------
+    # The plan and its JSON hold secrets in plain text; capture_drift.py keeps them in a
+    # temp dir and writes out only redacted items.
+    - name: Capture drift (refresh-only plan)
+      id: capture
+      if: inputs.drift_json == ''
+      shell: bash
+      env:
+        TF_DIR: ${{ inputs.tf_dir }}
+        DRIFT_TF_BIN: ${{ inputs.tf_tool == 'opentofu' && 'tofu' || 'terraform' }}
+        TF_INIT: ${{ inputs.tf_init }}
+        TF_INIT_ARGS: ${{ inputs.tf_init_args }}
+      run: bash "$GITHUB_ACTION_PATH/action/scripts/capture.sh"
+
+    # ---- Routing: which items need the model (rules + OPA only, no model) --------------
+    - name: Plan triage
+      id: plan
+      shell: bash
+      env:
+        INPUT_DRIFT_JSON: ${{ inputs.drift_json || steps.capture.outputs.drift_json }}
+        INPUT_POLICY_DIR: ${{ inputs.policy_dir }}
+        INPUT_ENGINE: ${{ inputs.engine }}
+      run: python "$GITHUB_ACTION_PATH/action/agent.py" --plan
+
+    # ---- Local model: GGUF on CPU via llama.cpp's OpenAI-compatible server ----------
+    # Only when some item needs the model and no hosted endpoint was given.
+    - name: Restore model cache
+      if: inputs.llm_base_url == '' && steps.plan.outputs.needs_model != '0'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/drift-guard-model
+        key: drift-guard-model-${{ inputs.model_repo }}-${{ inputs.model_revision }}-${{ inputs.model_file }}
+
+    - name: Start local model server
+      id: llm
+      if: inputs.llm_base_url == '' && steps.plan.outputs.needs_model != '0'
+      shell: bash
+      env:
+        MODEL_REPO: ${{ inputs.model_repo }}
+        MODEL_FILE: ${{ inputs.model_file }}
+        MODEL_REVISION: ${{ inputs.model_revision }}
+        MODEL_SHA256: ${{ inputs.model_sha256 }}
+        HF_TOKEN: ${{ inputs.hf_token }}
+      run: bash "$GITHUB_ACTION_PATH/action/scripts/start_llm.sh"
+
+    # ---- Triage + verification ------------------------------------------------------
+    - name: Run drift triage agent
+      id: agent
+      shell: bash
+      env:
+        LLM_BASE_URL: ${{ inputs.llm_base_url || steps.llm.outputs.base_url }}
+        LLM_MODEL: ${{ inputs.llm_base_url != '' && inputs.llm_model || 'default_model' }}
+        LLM_API_KEY: ${{ inputs.llm_api_key || 'local' }}
+        INPUT_DRIFT_JSON: ${{ inputs.drift_json || steps.capture.outputs.drift_json }}
+        INPUT_TF_DIR: ${{ inputs.tf_dir }}
+        DRIFT_TF_BIN: ${{ inputs.tf_tool == 'opentofu' && 'tofu' || 'terraform' }}
+        INPUT_POLICY_DIR: ${{ inputs.policy_dir }}
+        INPUT_RUN_PLAN: ${{ inputs.run_plan }}
+        INPUT_MAX_TURNS: ${{ inputs.max_turns }}
+        INPUT_FAIL_ON_SEVERITY: ${{ inputs.fail_on_severity }}
+        INPUT_REPORT_DIR: ${{ inputs.report_dir }}
+        INPUT_ENGINE: ${{ inputs.engine }}
+      run: python "$GITHUB_ACTION_PATH/action/agent.py"
+
+    - name: Stop local model server
+      if: always() && inputs.llm_base_url == '' && steps.plan.outputs.needs_model != '0'
+      shell: bash
+      run: docker rm -f drift-guard-llm >/dev/null 2>&1 || true

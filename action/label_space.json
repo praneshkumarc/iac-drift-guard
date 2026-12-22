@@ -1,0 +1,53 @@
+{
+  "source": "Snaseem2026/iac-drift-pairs train split",
+  "drift_causes": [
+    "autoscaling_policy_override",
+    "cost_optimization_gone_wrong",
+    "debugging_left_in_place",
+    "emergency_hotfix",
+    "manual_change_via_console",
+    "manual_resize_for_load",
+    "provider_default_reset",
+    "unreviewed_cli_command"
+  ],
+  "actions_by_resource_type": {
+    "aws_cloudwatch_log_group": [
+      "restore_retention"
+    ],
+    "aws_db_instance": [
+      "disable_public_access",
+      "restore_backups"
+    ],
+    "aws_ecr_repository": [
+      "reenable_scanning"
+    ],
+    "aws_flow_log": [
+      "reenable_flow_logs"
+    ],
+    "aws_iam_policy": [
+      "restore_least_privilege"
+    ],
+    "aws_instance": [
+      "restore_tag",
+      "revert_instance_type"
+    ],
+    "aws_lambda_function_url": [
+      "require_iam_auth"
+    ],
+    "aws_s3_bucket": [
+      "reenable_encryption",
+      "reenable_versioning",
+      "set_acl_private"
+    ],
+    "aws_security_group": [
+      "remove_ingress_rule",
+      "restrict_egress"
+    ],
+    "kubernetes_deployment": [
+      "restore_resource_limits"
+    ],
+    "kubernetes_pod": [
+      "drop_privileges"
+    ]
+  }
+}

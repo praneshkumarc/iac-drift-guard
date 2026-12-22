@@ -1,0 +1,116 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.3",
+  "resource_drift": [
+    {
+      "address": "aws_security_group.app",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "app",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "arn": "arn:aws:ec2:us-east-1:000000000000:security-group/sg-0abc",
+          "description": "App tier security group",
+          "id": "sg-0abc",
+          "name": "sg-app",
+          "ingress": [
+            {
+              "from_port": 22,
+              "to_port": 22,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "10.0.0.0/16"
+              ]
+            }
+          ],
+          "tags": {
+            "Owner": "platform"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:ec2:us-east-1:000000000000:security-group/sg-0abc",
+          "description": "App tier security group",
+          "id": "sg-0abc",
+          "name": "sg-app",
+          "ingress": [
+            {
+              "from_port": 22,
+              "to_port": 22,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "10.0.0.0/16"
+              ]
+            },
+            {
+              "from_port": 22,
+              "to_port": 22,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ]
+            }
+          ],
+          "tags": {
+            "Owner": "platform"
+          }
+        }
+      }
+    },
+    {
+      "address": "aws_db_instance.main",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "main",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "identifier": "app-db",
+          "password": "Hunter2-old-pw",
+          "publicly_accessible": false,
+          "username": "admin",
+          "custom_secret_note": "do-not-leak-1",
+          "tags": {
+            "Owner": "data"
+          }
+        },
+        "after": {
+          "identifier": "app-db",
+          "password": "Hunter2-NEW-pw",
+          "publicly_accessible": true,
+          "username": "admin",
+          "custom_secret_note": "do-not-leak-1",
+          "tags": {
+            "Owner": "data"
+          }
+        },
+        "before_sensitive": {
+          "password": true
+        },
+        "after_sensitive": {
+          "password": true,
+          "tags": {}
+        }
+      }
+    },
+    {
+      "address": "aws_s3_bucket.gone",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "gone",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "bucket": "gone"
+        },
+        "after": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+ "per_type": {
+  "aws_cloudwatch_log_group": {
+   "[\"aws_cloudwatch_log_group\", \"restore_retention\"]": 146
+  },
+  "aws_db_instance": {
+   "[\"aws_db_instance\", \"disable_public_access\"]": 153,
+   "[\"aws_db_instance\", \"restore_backups\"]": 143
+  },
+  "aws_ecr_repository": {
+   "[\"aws_ecr_repository\", \"reenable_scanning\"]": 152
+  },
+  "aws_flow_log": {
+   "[\"aws_flow_log\", \"reenable_flow_logs\"]": 153
+  },
+  "aws_iam_policy": {
+   "[\"aws_iam_policy\", \"restore_least_privilege\"]": 161
+  },
+  "aws_instance": {
+   "[\"aws_instance\", \"restore_tag\"]": 146,
+   "[\"aws_instance\", \"revert_instance_type\"]": 167
+  },
+  "aws_lambda_function_url": {
+   "[\"aws_lambda_function_url\", \"require_iam_auth\"]": 150
+  },
+  "aws_s3_bucket": {
+   "[\"aws_s3_bucket\", \"reenable_encryption\"]": 146,
+   "[\"aws_s3_bucket\", \"reenable_versioning\"]": 136,
+   "[\"aws_s3_bucket\", \"set_acl_private\"]": 133
+  },
+  "aws_security_group": {
+   "[\"aws_security_group\", \"remove_ingress_rule\"]": 142,
+   "[\"aws_security_group\", \"restrict_egress\"]": 154
+  },
+  "kubernetes_deployment": {
+   "[\"kubernetes_deployment\", \"restore_resource_limits\"]": 169
+  },
+  "kubernetes_pod": {
+   "[\"kubernetes_pod\", \"drop_privileges\"]": 149
+  }
+ },
+ "templates": {
+  "[\"aws_cloudwatch_log_group\", \"restore_retention\"]": {
+   "action": "restore_retention",
+   "category": "compliance",
+   "cause": "unreviewed_cli_command",
+   "resource_type": "aws_cloudwatch_log_group",
+   "severity": "medium",
+   "target": "retention_in_days"
+  },
+  "[\"aws_db_instance\", \"disable_public_access\"]": {
+   "action": "disable_public_access",
+   "category": "security",
+   "cause": "emergency_hotfix",
+   "resource_type": "aws_db_instance",
+   "severity": "critical",
+   "target": "publicly_accessible"
+  },
+  "[\"aws_db_instance\", \"restore_backups\"]": {
+   "action": "restore_backups",
+   "category": "availability",
+   "cause": "cost_optimization_gone_wrong",
+   "resource_type": "aws_db_instance",
+   "severity": "high",
+   "target": "backup_retention_period"
+  },
+  "[\"aws_ecr_repository\", \"reenable_scanning\"]": {
+   "action": "reenable_scanning",
+   "category": "security",
+   "cause": "unreviewed_cli_command",
+   "resource_type": "aws_ecr_repository",
+   "severity": "medium",
+   "target": "scan_on_push"
+  },
+  "[\"aws_flow_log\", \"reenable_flow_logs\"]": {
+   "action": "reenable_flow_logs",
+   "category": "security",
+   "cause": "cost_optimization_gone_wrong",
+   "resource_type": "aws_flow_log",
+   "severity": "medium",
+   "target": "flow_logs.enabled"
+  },
+  "[\"aws_iam_policy\", \"restore_least_privilege\"]": {
+   "action": "restore_least_privilege",
+   "category": "security",
+   "cause": "emergency_hotfix",
+   "resource_type": "aws_iam_policy",
+   "severity": "critical",
+   "target": "statement[N]"
+  },
+  "[\"aws_instance\", \"restore_tag\"]": {
+   "action": "restore_tag",
+   "category": "compliance",
+   "cause": "manual_change_via_console",
+   "resource_type": "aws_instance",
+   "severity": "low",
+   "target": "tags.CostCenter"
+  },
+  "[\"aws_instance\", \"revert_instance_type\"]": {
+   "action": "revert_instance_type",
+   "category": "cost",
+   "cause": "manual_resize_for_load",
+   "resource_type": "aws_instance",
+   "severity": "medium",
+   "target": "instance_type"
+  },
+  "[\"aws_lambda_function_url\", \"require_iam_auth\"]": {
+   "action": "require_iam_auth",
+   "category": "security",
+   "cause": "debugging_left_in_place",
+   "resource_type": "aws_lambda_function_url",
+   "severity": "critical",
+   "target": "function_url.authorization_type"
+  },
+  "[\"aws_s3_bucket\", \"reenable_encryption\"]": {
+   "action": "reenable_encryption",
+   "category": "security",
+   "cause": "manual_change_via_console",
+   "resource_type": "aws_s3_bucket",
+   "severity": "high",
+   "target": "encryption"
+  },
+  "[\"aws_s3_bucket\", \"reenable_versioning\"]": {
+   "action": "reenable_versioning",
+   "category": "availability",
+   "cause": "cost_optimization_gone_wrong",
+   "resource_type": "aws_s3_bucket",
+   "severity": "medium",
+   "target": "versioning.enabled"
+  },
+  "[\"aws_s3_bucket\", \"set_acl_private\"]": {
+   "action": "set_acl_private",
+   "category": "security",
+   "cause": "unreviewed_cli_command",
+   "resource_type": "aws_s3_bucket",
+   "severity": "critical",
+   "target": "acl"
+  },
+  "[\"aws_security_group\", \"remove_ingress_rule\"]": {
+   "action": "remove_ingress_rule",
+   "category": "security",
+   "cause": "emergency_hotfix",
+   "resource_type": "aws_security_group",
+   "severity": "critical",
+   "target": "ingress[N]"
+  },
+  "[\"aws_security_group\", \"restrict_egress\"]": {
+   "action": "restrict_egress",
+   "category": "security",
+   "cause": "debugging_left_in_place",
+   "resource_type": "aws_security_group",
+   "severity": "high",
+   "target": "egress[N]"
+  },
+  "[\"kubernetes_deployment\", \"restore_resource_limits\"]": {
+   "action": "restore_resource_limits",
+   "category": "availability",
+   "cause": "debugging_left_in_place",
+   "resource_type": "kubernetes_deployment",
+   "severity": "medium",
+   "target": "spec.containers[N].resources.limits"
+  },
+  "[\"kubernetes_pod\", \"drop_privileges\"]": {
+   "action": "drop_privileges",
+   "category": "security",
+   "cause": "emergency_hotfix",
+   "resource_type": "kubernetes_pod",
+   "severity": "critical",
+   "target": "spec.containers[N].security_context"
+  }
+ },
+ "votes": {
+  "aws_cloudwatch_log_group|retention_in_days": {
+   "[\"aws_cloudwatch_log_group\", \"restore_retention\"]": 146
+  },
+  "aws_db_instance|backup_retention_period": {
+   "[\"aws_db_instance\", \"restore_backups\"]": 143
+  },
+  "aws_db_instance|publicly_accessible": {
+   "[\"aws_db_instance\", \"disable_public_access\"]": 153
+  },
+  "aws_ecr_repository|image_tag_mutability": {
+   "[\"aws_ecr_repository\", \"reenable_scanning\"]": 152
+  },
+  "aws_ecr_repository|scan_on_push": {
+   "[\"aws_ecr_repository\", \"reenable_scanning\"]": 152
+  },
+  "aws_flow_log|flow_logs": {
+   "[\"aws_flow_log\", \"reenable_flow_logs\"]": 153
+  },
+  "aws_iam_policy|statement": {
+   "[\"aws_iam_policy\", \"restore_least_privilege\"]": 161
+  },
+  "aws_instance|instance_type": {
+   "[\"aws_instance\", \"revert_instance_type\"]": 167
+  },
+  "aws_instance|tags": {
+   "[\"aws_instance\", \"restore_tag\"]": 146
+  },
+  "aws_lambda_function_url|function_url": {
+   "[\"aws_lambda_function_url\", \"require_iam_auth\"]": 150
+  },
+  "aws_s3_bucket|acl": {
+   "[\"aws_s3_bucket\", \"set_acl_private\"]": 133
+  },
+  "aws_s3_bucket|encryption": {
+   "[\"aws_s3_bucket\", \"reenable_encryption\"]": 146
+  },
+  "aws_s3_bucket|versioning": {
+   "[\"aws_s3_bucket\", \"reenable_versioning\"]": 136
+  },
+  "aws_security_group|egress": {
+   "[\"aws_security_group\", \"restrict_egress\"]": 154
+  },
+  "aws_security_group|ingress": {
+   "[\"aws_security_group\", \"remove_ingress_rule\"]": 142
+  },
+  "kubernetes_deployment|spec": {
+   "[\"kubernetes_deployment\", \"restore_resource_limits\"]": 169
+  },
+  "kubernetes_pod|spec": {
+   "[\"kubernetes_pod\", \"drop_privileges\"]": 149
+  }
+ }
+}
