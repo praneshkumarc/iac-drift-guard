@@ -15,32 +15,43 @@ MODEL_DIR="${MODEL_DIR:-$HOME/.cache/drift-guard-model}"
 PORT="${LLM_PORT:-8080}"
 model="$MODEL_DIR/$MODEL_FILE"
 
-mkdir -p "$MODEL_DIR"
-downloaded=false
-if [[ ! -s "$model" ]]; then
-  url="https://huggingface.co/${MODEL_REPO}/resolve/${MODEL_REVISION}/${MODEL_FILE}"
+download() {
+  local url="https://huggingface.co/${MODEL_REPO}/resolve/${MODEL_REVISION}/${MODEL_FILE}"
+  local auth=()
   echo "Downloading $MODEL_REPO/$MODEL_FILE@$MODEL_REVISION"
-  auth=()
   if [[ -n "${HF_TOKEN:-}" ]]; then
     auth=(--header "Authorization: Bearer $HF_TOKEN")
   fi
   curl --fail --location --retry 3 --silent --show-error ${auth[@]+"${auth[@]}"} -o "$model.part" "$url"
   mv "$model.part" "$model"
-  downloaded=true
-fi
+}
 
-if [[ -n "${MODEL_SHA256:-}" ]]; then
-  if command -v sha256sum >/dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+checksum_ok() {
+  [[ -z "${MODEL_SHA256:-}" ]] && return 0
+  local sum=(sha256sum)
+  command -v sha256sum >/dev/null || sum=(shasum -a 256)
   actual="$("${sum[@]}" "$model" | cut -d' ' -f1)"
-  if [[ "$actual" != "$MODEL_SHA256" ]]; then
-    echo "::error::$MODEL_FILE has SHA-256 $actual, expected model_sha256 $MODEL_SHA256"
-    # Drop a bad download (or bad cache entry) so the next run fetches it again;
-    # never delete a file the user put there themselves.
-    if [[ "$downloaded" == "true" || "$MODEL_DIR" == "$HOME/.cache/drift-guard-model" ]]; then rm -f "$model"; fi
-    exit 1
-  fi
-  echo "SHA-256 verified"
+  [[ "$actual" == "$MODEL_SHA256" ]]
+}
+
+mkdir -p "$MODEL_DIR"
+own_cache=false   # only ever delete files from our own cache, never one the user supplied
+[[ "$MODEL_DIR" == "$HOME/.cache/drift-guard-model" ]] && own_cache=true
+actual=""
+if [[ ! -s "$model" ]]; then
+  own_cache=true
+  download
+elif [[ "$own_cache" == "true" ]] && ! checksum_ok; then
+  echo "Cached $MODEL_FILE is damaged or outdated; downloading it again"
+  rm -f "$model"
+  download
 fi
+if ! checksum_ok; then
+  echo "::error::$MODEL_FILE has SHA-256 $actual, expected model_sha256 $MODEL_SHA256"
+  if [[ "$own_cache" == "true" ]]; then rm -f "$model"; fi
+  exit 1
+fi
+[[ -n "${MODEL_SHA256:-}" ]] && echo "SHA-256 verified"
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 cpus=()

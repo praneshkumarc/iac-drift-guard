@@ -12,6 +12,16 @@ inline policies, which stop that role from reading your data and secrets:
 | S3 backend | `iam/drift-readonly-guardrails-s3-backend.json`: replace `STATE_BUCKET`, `STATE_KEY_PREFIX`, `ACCOUNT_ID` and `LOCK_TABLE` |
 | S3 backend encrypted with your own KMS key | the S3 one, plus `iam/drift-state-kms-read.json` |
 
+**Logging in from GitHub Actions:** use OIDC, so no AWS keys are stored
+([GitHub's guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)).
+Limit the role's trust policy to your repo and branch. Repos created after July 15, 2026 use a
+subject that includes numeric IDs, `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/main`, so the
+`repo:OWNER/REPO:...` form in older guides is rejected. To look yours up:
+
+```bash
+gh api repos/OWNER/REPO/actions/oidc/customization/sub
+```
+
 The first has been used against real AWS. The two S3 ones pass IAM Access Analyzer with no
 findings, but haven't been tested against a live S3 backend on AWS.
 

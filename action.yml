@@ -147,13 +147,9 @@ runs:
 
     # ---- Local model: GGUF on CPU via llama.cpp's OpenAI-compatible server ----------
     # Only when some item needs the model and no hosted endpoint was given.
-    - name: Restore model cache
-      if: inputs.llm_base_url == '' && steps.plan.outputs.needs_model != '0'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/.cache/drift-guard-model
-        key: drift-guard-model-${{ inputs.model_repo }}-${{ inputs.model_revision }}-${{ inputs.model_file }}
-
+    # The model is downloaded on every run that needs it, on purpose: restoring it with
+    # actions/cache takes as long and needs archive + file (14.5 GB) on disk at once, more
+    # than a stock runner has free.
     - name: Start local model server
       id: llm
       if: inputs.llm_base_url == '' && steps.plan.outputs.needs_model != '0'
