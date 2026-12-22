@@ -1,5 +1,5 @@
 name: "IaC Drift Guard"
-description: "Triage Terraform drift with a fine-tuned model; every report is checked by deterministic verifiers and OPA before it is trusted."
+description: "Read-only drift checks for Terraform and OpenTofu: what changed, how serious it is and what to restore. Runs in your CI."
 branding:
   icon: "shield"
   color: "purple"
